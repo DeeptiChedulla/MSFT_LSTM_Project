@@ -5,25 +5,30 @@ import datetime
 import joblib
 from tensorflow.keras.models import load_model
 
+st.title("MSFT Next-Day Direction Predictor")
+
 if st.button("Predict Tomorrow"):
 
-    with st.spinner("Loading model and fetching data..."):
+    try:
+        model = load_model("msft_lstm_model.h5")
+        scaler = joblib.load("scaler.save")
 
-        try:
-            model = load_model("msft_lstm_model.h5")
-            scaler = joblib.load("scaler.save")
+        today = datetime.date.today()
 
-            today = datetime.date.today()
+        data = yf.download(
+            "MSFT",
+            start="2018-01-01",
+            end=(today + datetime.timedelta(days=1)).strftime("%Y-%m-%d"),
+            auto_adjust=False
+        )
 
-            data = yf.download(
-                "MSFT",
-                start="2018-01-01",
-                end=(today + datetime.timedelta(days=1)).strftime("%Y-%m-%d"),
-                auto_adjust=False
-            )
-
+        # ✅ Check if data downloaded properly
+        if data.empty:
+            st.error("Stock data could not be downloaded. Please try again later.")
+        else:
             features = ['Open', 'High', 'Low', 'Close', 'Volume']
             X_data = data[features].values
+
             X_scaled = scaler.transform(X_data)
 
             sequence_length = 30
@@ -38,6 +43,6 @@ if st.button("Predict Tomorrow"):
             st.subheader("Tomorrow's Prediction:")
             st.write(direction)
 
-        except Exception as e:
-            st.error("Error occurred:")
-            st.write(e)
+    except Exception as e:
+        st.error("Error occurred:")
+        st.write(e)
